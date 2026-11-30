@@ -104,6 +104,8 @@ function action(mode, type, selection) {
             if (mode == 1) {
                 cm.dispose();
                 cm.openNpc(2040052, "achieve_重置任务");
+                // 不返回导致有bug
+                return;
             }
             cm.dispose();
         }
