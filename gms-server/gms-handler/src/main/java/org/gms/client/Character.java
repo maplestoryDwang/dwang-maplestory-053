@@ -2776,7 +2776,7 @@ public class Character extends AbstractCharacterObject {
 
     public void doHurtHp() {
         if (!(this.getInventory(InventoryType.EQUIPPED).findById(getMap().getHPDecProtect()) != null || buffMapProtection())) {
-            int hpDec = getMap().getHPDec() * 10;
+            int hpDec = getMap().getHPDec() * ServerConstants.DO_HURT_HP;
             addHP(-hpDec);
             sendPacket(PacketCreator.onNotifyHPDecByField(hpDec));
         }

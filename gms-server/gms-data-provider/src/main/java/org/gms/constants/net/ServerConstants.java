@@ -19,4 +19,9 @@ public class ServerConstants {
 
     public static final String BEI_DOU_VERSION = "1.0.0";
     public static final String BEI_DOU_BUILD_TIME = "2026-9-17 21:43:25";
+
+    /**
+     * 地图扣血伤害倍率
+     */
+    public static final int DO_HURT_HP = 10;
 }

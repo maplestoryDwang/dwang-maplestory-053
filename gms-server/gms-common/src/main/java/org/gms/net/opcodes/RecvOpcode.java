@@ -288,7 +288,8 @@ public enum RecvOpcode implements Opcode {
      */
     SPECIAL_MOVE(0x51),
 
-    // 0x52 未使用
+    // 使用坐骑食物
+    USE_MOUNT_FOOD(0x52), //
 
     /**
      * 使用现金道具

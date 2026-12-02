@@ -182,6 +182,8 @@ public final class PacketProcessor {
         registerHandler(RecvOpcode.ITEM_PICKUP, new ItemPickupHandler());
         registerHandler(RecvOpcode.CHAR_INFO_REQUEST, new CharInfoRequestHandler());
         registerHandler(RecvOpcode.SPECIAL_MOVE, SpecialMoveHandler.getInstance());
+        registerHandler(RecvOpcode.USE_MOUNT_FOOD, new UseMountFoodHandler());
+
         registerHandler(RecvOpcode.USE_INNER_PORTAL, new InnerPortalHandler());
         registerHandler(RecvOpcode.CANCEL_BUFF, new CancelBuffHandler());
         registerHandler(RecvOpcode.CANCEL_ITEM_EFFECT, new CancelItemEffectHandler());
@@ -239,7 +241,6 @@ public final class PacketProcessor {
 //        registerHandler(RecvOpcode.SKILL_MACRO, new SkillMacroHandler());
 //        registerHandler(RecvOpcode.NOTE_ACTION, new NoteActionHandler(channelDeps.noteService()));
 //        registerHandler(RecvOpcode.CLOSE_CHALKBOARD, new CloseChalkboardHandler());
-//        registerHandler(RecvOpcode.USE_MOUNT_FOOD, new UseMountFoodHandler());
 //        registerHandler(RecvOpcode.MTS_OPERATION, new MTSHandler());
 //        registerHandler(RecvOpcode.RING_ACTION, new RingActionHandler(channelDeps.noteService()));
 //        registerHandler(RecvOpcode.SPOUSE_CHAT, new SpouseChatHandler());
