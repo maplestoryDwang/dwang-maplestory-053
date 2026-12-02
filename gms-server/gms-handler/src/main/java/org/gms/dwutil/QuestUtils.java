@@ -214,8 +214,17 @@ public class QuestUtils {
     public static void reset(Character chr, QuestV2 quest) {
         // bugfix: 如果是有parentQuest也全部改
         String parent = quest.getParent();
+        // 空字符串模糊匹配会命中全部任务；无任务链时仅重置当前任务。
+        if (parent == null || parent.trim().isEmpty()) {
+            resetSingle(chr, quest);
+            return;
+        }
         List<QuestV2> matchedQuests = QuestRepository.getMatchedQuests(parent);
         for (QuestV2 matchedQuest : matchedQuests) {
+            // 搜索结果也包含名称相似的任务；仅重置 parent 完全相同的任务链。
+            if (!parent.equals(matchedQuest.getParent())) {
+                continue;
+            }
             QuestStatus newStatus = new QuestStatus(matchedQuest.getId(), QuestStatus.Status.NOT_STARTED);
             chr.updateQuestStatus(newStatus);
         }

@@ -22,6 +22,8 @@ var status = -1;
 function start() {
     status = -1;
     currentPage = 0;
+    completedQuests = [];
+    totalResults = 0;
     action(1, 0, 0);
 }
 
@@ -65,28 +67,36 @@ function action(mode, type, selection) {
             }
         }
 
-        // 拦截翻页操作
-        if (selection === 9000001) {      // 点击上一页
-            currentPage--;
-            status--;                     // 抵消 mode===1 导致的 status++，维持在 status 1
-            showListMenu();
-        } else if (selection === 9000002) { // 点击下一页
-            currentPage++;
-            status--;                     // 抵消 mode===1 导致的 status++，维持在 status 1
-            showListMenu();
-        } else {
-            // 第一次进入 status 1 时渲染列表
-            showListMenu();
-        }
+        showListMenu();
 
     } else if (status === 2) {
-        // 步骤 3：玩家选中某个具体任务，执行重置逻辑
+        // 菜单回复会先推进到 status 2；分页必须在执行重置前处理。
+        selection = Number(selection);
+        if (selection === 9000001 || selection === 9000002) {
+            var lastPage = Math.max(0, Math.ceil(totalResults / PAGE_SIZE) - 1);
+            currentPage = Math.max(0, Math.min(lastPage,
+                currentPage + (selection === 9000002 ? 1 : -1)));
+            status = 1;
+            showListMenu();
+            return;
+        }
         var questId = selection;
+        var pageStart = currentPage * PAGE_SIZE;
+        var pageEnd = Math.min(pageStart + PAGE_SIZE, totalResults);
+        var visible = false;
+        for (var index = pageStart; index < pageEnd; index++) {
+            if (completedQuests[index] === questId) visible = true;
+        }
+        if (!visible || cm.getPlayer().getQuestStatus(questId) != 2) {
+            cm.sendOk("任务选项无效或任务状态已变化，请重新打开列表。");
+            cm.dispose();
+            return;
+        }
         var quest = QuestRepository.getInstance(questId);
 
         if (quest != null) {
             QuestUtils.reset(cm.getPlayer(), quest);
-            cm.sendOk("哗啦啦~（翻书声）魔法生效了！故事 #b" + getQuestName(questId) + " (" + questId + ")#k 的记录已经成功重置为#g未开始#k状态，快去重新开启这段有趣的旅程吧！");
+            cm.sendOk("哗啦啦~（翻书声）魔法生效了！故事 #b" + getQuestName(questId) + " (" + questId + ")#k 及其同组任务的记录已经成功重置为#g未开始#k状态，快去重新开启这段有趣的旅程吧！");
         } else {
             cm.sendOk("糟糕~ 这本书的这一页似乎破损了，没有找到对应的任务配置数据！");
         }
