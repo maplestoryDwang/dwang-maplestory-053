@@ -99,6 +99,20 @@ public class ItemActionData extends AbstractQuestActionData {
     }
 
 
+    /** Resolve legacy completion removals without changing explicit counts or reward metadata. */
+    public void resolveZeroCountRemovals(Map<Integer, Integer> requiredItems) {
+        for (int index = 0; index < items.size(); index++) {
+            ItemData item = items.get(index);
+            Integer required = requiredItems.get(item.getId());
+            if (item.getCount() == 0 && required != null && required > 0) {
+                ItemData resolved = new ItemData(item.map, item.id, item.name, -required,
+                        item.prop, item.job, item.gender, item.period);
+                resolved.setPropPercent(item.getPropPercent());
+                items.set(index, resolved);
+            }
+        }
+    }
+
     public static class ItemData {
         public final int map, id, count, job, gender, period;
         public final Integer prop;

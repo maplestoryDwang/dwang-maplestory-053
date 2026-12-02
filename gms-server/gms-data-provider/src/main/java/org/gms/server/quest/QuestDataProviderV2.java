@@ -203,6 +203,14 @@ public class QuestDataProviderV2 {
             QuestActionType questActionType = QuestActionType.getByWZName(actNode.getName());
             AbstractQuestActionData act = getActionData(quest.getId(), questActionType, actNode);
             if (act != null) {
+                if (!isStart && act instanceof ItemActionData itemAction) {
+                    // Act 完成动作的 count=0：按 Check 完成条件中同一物品的数量扣除。
+                    // 在加载阶段解析，保证背包容量检查和实际执行使用相同数量。
+                    AbstractQuestRequirementData requirement = quest.getCompleteReqs().get(QuestRequirementType.ITEM);
+                    if (requirement instanceof ItemRequirementData itemRequirement) {
+                        itemAction.resolveZeroCountRemovals(itemRequirement.getItems());
+                    }
+                }
                 if (isStart) {
                     quest.getStartActs().put(questActionType, act);
                 } else {

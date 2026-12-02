@@ -228,9 +228,9 @@ public class ItemActionHandler implements IQuestActionHandler<ItemActionData> {
         for (ItemActionData.ItemData iEntry : takeItem) {
             int itemid = iEntry.getId();
             int count = iEntry.getCount();
-            // 兼容任务，如果action的<int name="count" value="0"/> 则表示也要被清除
+            // 有对应 Check 数量的零值已在加载阶段解析；未解析零值不凭空扣一个。
             if (count == 0) {
-                count = -1;
+                continue;
             }
 
             InventoryType type = ItemConstants.getInventoryType(itemid);
