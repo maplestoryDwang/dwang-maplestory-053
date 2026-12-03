@@ -40,6 +40,7 @@ var jobData = {
 };
 
 function start(chr, itemInformationProvider) {
+	if (chr == null || chr.getMap() == null) return;
 	iip = itemInformationProvider;
 	initExNames(chr);
 	process(chr);

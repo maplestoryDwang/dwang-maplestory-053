@@ -20,6 +20,9 @@ import javax.script.Invocable;
 import javax.script.ScriptEngine;
 import java.awt.*;
 import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
+import org.gms.client.inventory.InventoryType;
 
 /**
  * 冰狼技术
@@ -30,8 +33,8 @@ import java.util.concurrent.ScheduledFuture;
  */
 @Component
 public class IceWolfService {
-    private static final Logger logger = LoggerFactory.getLogger(ItemRewardHandler.class);
-    private static ScheduledFuture<?> itemvacTask;
+    private static final Logger logger = LoggerFactory.getLogger(IceWolfService.class);
+    private static final ConcurrentMap<Client, ScheduledFuture<?>> itemvacTasks = new ConcurrentHashMap<>();
     private static ScheduledFuture<?> mobvacTask;
     private static ScheduledFuture<?> bagTask;
     private static Point position;
@@ -50,7 +53,7 @@ public class IceWolfService {
                 mobvacTask = this.runScript(mobvacTask, itemId, "BeiDouSpecial/achieve_mobvac.js", c, 510L, "全屏吸怪", start);
                 break;
             case EqpId.ALCADNO_S_CAPE_1102140:
-                itemvacTask = this.runScript(itemvacTask, itemId, "BeiDouSpecial/achieve_itemvac.js", c, 500L, "全屏捡物",start);
+                this.startItemVac(c, start);
                 break;
 //            case 2022552:
 //                NPCScriptManager.getInstance().start(c, 9900001, (Character)null);
@@ -60,6 +63,60 @@ public class IceWolfService {
         }
 
         c.getAbstractPlayerInteraction().enableActions();
+    }
+
+    // 每个会话独立调度；旧连接离线不能取消其他玩家或新连接的任务。
+    private void startItemVac(Client client, boolean start) {
+        synchronized (itemvacTasks) {
+            stopItemVac(client);
+            Character player = client.getPlayer();
+            if (player == null) return;
+            if (!start) {
+                player.dropMessage(0, "[全屏捡物]功能已关闭");
+                return;
+            }
+            ScheduledFuture<?>[] owner = new ScheduledFuture<?>[1];
+            ScheduledFuture<?> task = TimerManager.getInstance().register(() -> {
+                if (itemvacTasks.get(client) != owner[0]) return;
+                if (client.getPlayer() != player || !client.isLoggedIn()) {
+                    stopItemVac(client, owner[0]);
+                    return;
+                }
+                if (player.getMap() == null) return; // 切图期间跳过，不将正常过渡当成脚本异常。
+                if (player.getInventory(InventoryType.EQUIPPED)
+                        .findById(EqpId.ALCADNO_S_CAPE_1102140) == null) {
+                    stopItemVac(client, owner[0]);
+                    return;
+                }
+                try {
+                    Invocable script = getScriptEngine("BeiDouSpecial/achieve_itemvac.js");
+                    script.invokeFunction("start", player, ItemInformationProvider.getInstance());
+                } catch (Exception exception) {
+                    logger.error("全屏捡物异常: playerId: {} itemId: {}", player.getId(),
+                            EqpId.ALCADNO_S_CAPE_1102140, exception);
+                    stopItemVac(client, owner[0]);
+                    if (client.getPlayer() == player && client.isLoggedIn()) {
+                        player.dropMessage(0, "[全屏捡物]执行异常已停止，请重新穿戴披风；若仍异常请联系管理员。");
+                    }
+                }
+            }, 500L);
+            owner[0] = task;
+            itemvacTasks.put(client, task);
+            player.dropMessage(0, "[全屏捡物]功能已开启");
+        }
+    }
+
+    private void stopItemVac(Client client, ScheduledFuture<?> expected) {
+        synchronized (itemvacTasks) {
+            if (expected != null && itemvacTasks.remove(client, expected)) expected.cancel(false);
+        }
+    }
+
+    private void stopItemVac(Client client) {
+        synchronized (itemvacTasks) {
+            ScheduledFuture<?> task = itemvacTasks.remove(client);
+            if (task != null) task.cancel(false);
+        }
     }
 
     private ScheduledFuture runScript(ScheduledFuture sf, int itemId, String path, Client c, long time, String msg, boolean start) {
@@ -96,7 +153,7 @@ public class IceWolfService {
                             mvTime = System.currentTimeMillis() - timeStart;
                             invocable.invokeFunction("start", new Object[]{c.getPlayer(), ItemInformationProvider.getInstance(), position});
                         } catch (Exception e) {
-                            logger.error("任务异常: " + itemId + (player == null ? ",  用户为空" : e.getMessage()));
+                            logger.error("任务异常: item: {}, player: {}, " , itemId ,  (player == null ? ",  用户为空" : player.getName()),  e);
                             this.dispose(itemId, c, player.getId());
                         }
 
@@ -109,7 +166,7 @@ public class IceWolfService {
                         Invocable invocable = this.getScriptEngine(path);
                         invocable.invokeFunction("start", new Object[]{c.getPlayer(), ItemInformationProvider.getInstance()});
                     } catch (Exception e) {
-                        logger.error("任务异常: " + itemId + e.getMessage());
+                        logger.error("任务异常: itemId: {} path:{}" ,itemId , path, e);
                         this.dispose(itemId, c, player.getId());
                     }
 
@@ -142,10 +199,7 @@ public class IceWolfService {
                 }
                 break;
             case EqpId.ALCADNO_S_CAPE_1102140:
-                if (itemvacTask!=null) {
-                    itemvacTask.cancel(true);
-                    itemvacTask = null;
-                }
+                stopItemVac(c);
                 break;
             case 2022615:
                 bagTask.cancel(true);
